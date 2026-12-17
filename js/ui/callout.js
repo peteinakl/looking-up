@@ -62,7 +62,7 @@ export function drawCallout(ctx, state) {
   const alpha = 1 - t;
 
   ctx.save();
-  ctx.strokeStyle = _ringColour(sel.type);
+  ctx.strokeStyle = _ringColour(sel.type, obj.data);
   ctx.lineWidth   = 1;
 
   ctx.globalAlpha = alpha * 0.6;
@@ -200,13 +200,13 @@ function _buildContent(type, data) {
   }
 }
 
-function _ringColour(type) {
+function _ringColour(type, data) {
   switch (type) {
-    case 'iss':      return '#ffd700';
+    case 'iss':      return '#ffdf82';
     case 'planet':   return '#fff0d0';
     case 'moon':     return 'rgba(220,220,230,0.8)';
     case 'star':     return 'rgba(255,255,255,0.7)';
-    default:         return '#66cccc';
+    default:         return data?.isStarlink ? '#ffb25c' : '#55dcef';
   }
 }
 

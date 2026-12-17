@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/satellite.js@6.0.0/dist/satellite.min.js"></script>
 
   <!-- astronomy-engine — planets, Moon, Sun position -->
-  <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 </head>
 <body>
   <canvas id="sky"></canvas>
@@ -23,9 +23,10 @@
     <span class="ck-item"><span class="ck-dot" style="background:rgba(255,255,255,0.65)"></span>Stars</span>
     <span class="ck-item"><span class="ck-dot" style="background:rgba(255,240,200,0.85)"></span>Planets</span>
     <span class="ck-item"><span class="ck-dot" style="background:rgba(220,220,230,0.75)"></span>Moon</span>
-    <span class="ck-item"><span class="ck-dot" style="background:#ffd700"></span>ISS</span>
-    <span class="ck-item"><span class="ck-dot" style="background:#66cccc"></span>Satellites</span>
-    <span class="ck-item"><span class="ck-dot" style="background:#ffe0b0"></span>Starlink</span>
+    <span class="ck-item"><span class="ck-dot" style="background:var(--iss-gold)"></span>ISS</span>
+    <span class="ck-item"><span class="ck-dot" style="background:var(--satellite-cyan)"></span>Satellites</span>
+    <span class="ck-item"><span class="ck-dot" style="background:var(--starlink-orange)"></span>Starlink</span>
+    <span class="ck-item"><span class="ck-dot ck-shadow"></span>In Earth’s shadow</span>
   </div>
   <div id="compass">
     <div class="compass-ring">

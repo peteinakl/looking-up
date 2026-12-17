@@ -1,25 +1,26 @@
-/**
- * Draw ambient sun glow when sun is below horizon.
- */
-export function drawHorizon(ctx, state) {
-  const { viewport, planets } = state;
-  const { cx, cy, radius, rotation } = viewport;
+// A dark chart even during the day. Only twilight warms the sunward limb.
+export function drawHorizon(ctx, { viewport, planets }) {
+  const { cx, cy, radius, rotation, zoom, panX, panY } = viewport;
+  const x = cx + panX * zoom;
+  const y = cy + panY * zoom;
+  const r = radius * zoom;
+  const sky = ctx.createRadialGradient(x, y, 0, x, y, r);
+  sky.addColorStop(0, '#020510');
+  sky.addColorStop(0.72, '#070e20');
+  sky.addColorStop(1, '#101d31');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, cx * 2, cy * 2);
 
-  ctx.save();
-
-  // ─── Sun azimuth glow (subtle warm bloom from the direction of the sun) ────
-  if (planets.sunAlt < -0.05) {  // only when clearly below horizon
-    const sunAz = planets.sunAz - rotation;
-    const glow  = radius * 0.9;
-    const sx = cx + Math.sin(sunAz) * glow;
-    const sy = cy - Math.cos(sunAz) * glow;
-
-    const sunGrad = ctx.createRadialGradient(sx, sy, 0, sx, sy, radius * 0.6);
-    sunGrad.addColorStop(0, 'rgba(255, 190, 60, 0.08)');
-    sunGrad.addColorStop(1, 'transparent');
-    ctx.fillStyle = sunGrad;
-    ctx.fillRect(0, 0, ctx.canvas.width / (window.devicePixelRatio || 1), ctx.canvas.height / (window.devicePixelRatio || 1));
-  }
-
-  ctx.restore();
+  const elevation = planets.sunAlt * 180 / Math.PI;
+  if (elevation <= -18 || elevation > 0) return;
+  const az = planets.sunAz - rotation;
+  const sx = x + Math.sin(az) * r;
+  const sy = y - Math.cos(az) * r;
+  const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 0.65);
+  glow.addColorStop(0, 'rgba(255,142,83,0.22)');
+  glow.addColorStop(1, 'rgba(255,142,83,0)');
+  ctx.globalAlpha = 1 + elevation / 18;
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, cx * 2, cy * 2);
+  ctx.globalAlpha = 1;
 }

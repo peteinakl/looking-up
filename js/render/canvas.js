@@ -34,6 +34,10 @@ export function initCanvas(canvas, state) {
     state.viewport.cx     = w / 2;
     state.viewport.cy     = h / 2;
     state.viewport.radius = radius;
+
+    // Resizing clears the backing store. Repaint before the next browser
+    // composite instead of leaving a blank canvas until the next tick.
+    if (_drawFn && !document.hidden) _drawFn(_ctx, state);
   }
 
   resize();

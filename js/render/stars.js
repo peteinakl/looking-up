@@ -1,3 +1,4 @@
+import { halo, disc } from './light.js';
 import { lst } from '../utils/time.js';
 import { bvToRgb, magToRadius } from '../utils/colour.js';
 import { raDecToAltAz, project } from './projection.js';
@@ -10,7 +11,7 @@ const RECOMPUTE_INTERVAL_MS = 30000;
 
 let _cachedAltAz  = null;  // [{altRad, azRad, radius, colour}]
 let _lastComputeTs = 0;
-let _lastLst       = 0;
+let _haze;
 
 /**
  * Draw all stars above the horizon.
@@ -26,8 +27,18 @@ export function drawStars(ctx, stars, state) {
   if (needRecompute) {
     _cachedAltAz   = _computeAltAz(stars, latRad, lstNow);
     _lastComputeTs = timestamp;
-    _lastLst       = lstNow;
+    _haze = stellarHaze(_cachedAltAz);
   }
+
+  const { cx, cy, zoom, radius, rotation, panX, panY } = viewport;
+  const fade = ctx.globalAlpha;
+  const scale = Math.min(1.55, Math.pow(zoom, 0.23));
+  ctx.save();
+  ctx.translate(cx + panX * zoom, cy + panY * zoom);
+  ctx.rotate(-rotation);
+  const r = radius * zoom;
+  ctx.drawImage(_haze, -r, -r, r * 2, r * 2);
+  ctx.restore();
 
   // Reproject from alt/az through current viewport every frame.
   // altAzToScreen() applies zoom, pan, and rotation, so all layers stay in sync.
@@ -35,11 +46,15 @@ export function drawStars(ctx, stars, state) {
     const pt = project(s.altRad, s.azRad, viewport);
     if (!pt || pt.alpha <= 0) continue;
 
-    ctx.globalAlpha = pt.alpha;
-    ctx.fillStyle   = s.colour;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, s.radius, 0, 2 * Math.PI);
-    ctx.fill();
+    if (pt.x < -48 || pt.y < -48 || pt.x > 2 * cx + 48 || pt.y > 2 * cy + 48) continue;
+    const size = s.radius * scale;
+    ctx.globalAlpha = fade * pt.alpha * Math.min(1, 0.49 + (6 - s.mag) * 0.19);
+    if (s.mag < 3.8) {
+      const tint = s.bv > 0.8 ? '#ffbc91' : '#94bcff';
+      halo(ctx, pt.x, pt.y, 10 * size, tint, Math.min(1, (4 - s.mag) * 0.21));
+    }
+    disc(ctx, pt.x, pt.y, size, s.colour);
+    if (s.mag < 2.5) disc(ctx, pt.x, pt.y, size * 0.65, '#ffffff');
 
     // Register stars for hit-testing (mag < 4.5 — all easily visible stars)
     if (s.mag < 4.5) {
@@ -54,6 +69,21 @@ export function drawStars(ctx, stars, state) {
   }
 
   ctx.globalAlpha = 1;
+}
+
+// Diffuse light follows actual star concentrations. Cache a north-up
+// hemisphere alongside the stars and transform it with the viewport.
+function stellarHaze(stars) {
+  const map = document.createElement('canvas');
+  map.width = map.height = 768;
+  const ctx = map.getContext('2d');
+  const dome = { cx: 384, cy: 384, radius: 384, zoom: 1, rotation: 0, panX: 0, panY: 0 };
+  for (const star of stars) {
+    const pt = project(star.altRad, star.azRad, dome);
+    const spread = 58 / (1 + Math.sin(star.altRad));
+    halo(ctx, pt.x, pt.y, spread, '#80a9ef', pt.alpha * 0.032);
+  }
+  return map;
 }
 
 function _computeAltAz(stars, latRad, lstRad) {
@@ -83,7 +113,7 @@ export function drawConstellationLines(ctx, constellations, state) {
   const lstNow = lst(timestamp, observer.lon);
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.strokeStyle = 'rgba(151, 195, 245, 0.26)';
   ctx.lineWidth   = 0.8;
 
   for (const { segments } of constellations.lines) {
@@ -108,14 +138,16 @@ export function drawConstellationLines(ctx, constellations, state) {
 
 export function drawConstellationNames(ctx, constellations, state) {
   const { observer, timestamp, viewport } = state;
-  if (viewport.zoom < 0.75) return;
+  if (viewport.cx * viewport.zoom < 360) return;
 
   const latRad = observer.lat * Math.PI / 180;
   const lstNow = lst(timestamp, observer.lon);
 
   ctx.save();
-  ctx.font      = '11px "Azeret Mono", monospace';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+  ctx.font      = '10px "Azeret Mono", monospace';
+  ctx.letterSpacing = '1.4px';
+  ctx.fillStyle = '#a5bedb';
+  const fade = ctx.globalAlpha * Math.min(0.85, 0.46 * viewport.zoom);
   ctx.textAlign = 'center';
 
   for (const { raRad, decRad, name } of constellations.names) {
@@ -124,7 +156,7 @@ export function drawConstellationNames(ctx, constellations, state) {
     const pt = project(alt, az, viewport);
     if (!pt) continue;
 
-    ctx.globalAlpha = pt.alpha * 0.9;
+    ctx.globalAlpha = pt.alpha * fade;
     ctx.fillText(name.toUpperCase(), pt.x, pt.y);
   }
 

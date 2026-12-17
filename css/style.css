@@ -4,9 +4,9 @@
 :root {
   --black:            #000000;
   --star-white:       #ffffff;
-  --satellite-cyan:   #66cccc;
-  --iss-gold:         #ffd700;
-  --starlink-orange:  #ffe0b0;
+  --satellite-cyan:   #55dcef;
+  --iss-gold:         #ffdf82;
+  --starlink-orange:  #ffb25c;
   --planet-label:     rgba(255, 255, 255, 0.7);
   --horizon-ring:     rgba(255, 255, 255, 0.28);
   --compass-label:    rgba(255, 255, 255, 0.35);
@@ -194,8 +194,8 @@ html, body {
   flex-shrink: 0;
 }
 
-.lb-dot--cyan        { background: #66cccc; }
-.lb-dot--warm        { background: #ffe0b0; }
+.lb-dot--cyan        { background: var(--satellite-cyan); }
+.lb-dot--warm        { background: var(--starlink-orange); }
 .lb-dot--pulse       { animation: pulse-dot 1.2s ease-in-out infinite; }
 
 .lb-text             { color: var(--text-dim); }
@@ -226,7 +226,7 @@ html, body {
   padding: 0 16px;
   pointer-events: none;
   z-index: 10;
-  opacity: 0.7;
+  text-shadow: 0 1px 4px #000;
 }
 
 .ck-item {
@@ -234,10 +234,10 @@ html, body {
   align-items: center;
   gap: 5px;
   font-family: 'Azeret Mono', monospace;
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--text-dim);
+  color: rgba(221, 233, 255, 0.72);
   white-space: nowrap;
 }
 
@@ -246,6 +246,20 @@ html, body {
   height: 5px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+.ck-shadow {
+  border: 1px solid currentColor;
+}
+
+@media (max-width: 680px) {
+  #colour-key {
+    right: 0;
+    bottom: 96px;
+    gap: 6px 12px;
+    padding: 0 24px;
+  }
+  .ck-item { font-size: 8px; }
 }
 
 /* ─── Compass ────────────────────────────────────────────────────── */

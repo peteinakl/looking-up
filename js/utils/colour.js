@@ -50,8 +50,8 @@ function toHex(r, g, b) {
 
 /**
  * Map apparent magnitude to pixel radius.
- * Mag -1 (Sirius) → ~4px, Mag 6 → ~0.5px.
+ * Mag -1 (Sirius) → ~2.6px, Mag 6 → ~0.6px.
  */
 export function magToRadius(mag) {
-  return Math.max(0.4, 3.5 - mag * 0.58);
+  return 0.44 + 1.65 * Math.exp(-0.36 * mag);
 }
