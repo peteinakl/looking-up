@@ -90,6 +90,18 @@ combined with the dedicated feed by NORAD ID. Every group keeps propagating
 while hidden. The HUD total and Starlink count use the latest successful
 above-horizon positions across the entire hemisphere.
 
+## Live counts
+
+Every 30 seconds the catalogue scan includes satellites down to −5° to
+catch rising objects between scans. Every three seconds the propagation
+pass keeps only positions above 0° and counts each NORAD ID once.
+The renderer and headline share this snapshot regardless of zoom and
+layer visibility. Missing solar data leaves illumination counts unknown.
+
+Viewing candidates are sunlit, at least 20° above the horizon, and within
+1,500 km of the observer while the Sun is at least 6° below the horizon.
+These are display heuristics. Actual object brightness is unknown.
+
 ## Satellite trails
 
 Each trail follows up to three previous positions at three-second intervals,

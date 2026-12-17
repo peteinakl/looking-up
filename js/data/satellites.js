@@ -173,8 +173,11 @@ function _propagateAll() {
   const sats = _state.satellites;
   const positions = new Map();
   let starlinkAbove = 0;
+  let illuminated = 0;
+  let viewingCandidates = 0;
+  const dark = _state.planets.sunAlt <= -6 * DEG;
 
-  for (const [id, satrec] of _iterAllAbove()) {
+  for (const [id, satrec] of _iterCandidates()) {
     try {
       const posVel = satellite.propagate(satrec, now);
       if (!posVel.position) continue;
@@ -182,7 +185,7 @@ function _propagateAll() {
       const ecf       = satellite.eciToEcf(posVel.position, gm);
       const lookAngles = satellite.ecfToLookAngles(observerGeodetic, ecf);
 
-      if (lookAngles.elevation < 0) continue;
+      if (!Number.isFinite(lookAngles.elevation) || lookAngles.elevation <= 0) continue;
 
       const height = Math.sqrt(
         posVel.position.x ** 2 +
@@ -191,6 +194,12 @@ function _propagateAll() {
       ) - R_EARTH_KM;
 
       const sunlit = _isSunlit(posVel.position, sunEci);
+
+      // A geometric shortlist only. The catalogue has no apparent magnitudes.
+      if (sunlit) {
+        illuminated++;
+        if (dark && lookAngles.elevation >= 20 * DEG && lookAngles.rangeSat <= 1500) viewingCandidates++;
+      }
 
       const prev = sats.positions.get(id);
       const current = {
@@ -216,11 +225,15 @@ function _propagateAll() {
   sats.positions = positions;
   sats.counts.aboveHorizon = positions.size;
   sats.counts.starlinkAbove = starlinkAbove;
+  sats.counts.sunlit = sunEci ? illuminated : null;
+  sats.counts.viewingCandidates = sunEci && Number.isFinite(_state.planets.sunAlt)
+    ? viewingCandidates : null;
+  if (!sats.loading.active && !sats.loading.stations) sats.countedAt = ts;
   _updateISSTrail(obs, observerGeodetic, gm, ts);
 }
 
-function* _iterAllAbove() {
-  for (const id of _state.satellites.aboveHorizon) {
+function* _iterCandidates() {
+  for (const id of _state.satellites.horizonCandidates) {
     const satrec = _satrecs.stations.get(id)
       || _satrecs.active.get(id)
       || _satrecs.starlink.get(id);
@@ -248,13 +261,13 @@ function _runHorizonCheck() {
     height:    0.001,
   };
 
-  const aboveHorizon = new Set();
+  const candidates = new Set();
 
   // Stations + active: process synchronously (~10k, ~50ms)
   for (const map of [_satrecs.stations, _satrecs.active]) {
     for (const [id, satrec] of map) {
-      if (_isAboveHorizon(satrec, now, gm, observerGeodetic)) {
-        aboveHorizon.add(id);
+      if (_isNearHorizonOrAbove(satrec, now, gm, observerGeodetic)) {
+        candidates.add(id);
       }
     }
   }
@@ -262,17 +275,17 @@ function _runHorizonCheck() {
   // Keep hidden layers current so comparisons never wait for a fetch.
   if (_satrecs.starlink.size > 0) {
     _horizonChunkIdx = 0;
-    _runStarlinkHorizonChunk(aboveHorizon, [..._satrecs.starlink.entries()], now, gm, observerGeodetic);
+    _runStarlinkHorizonChunk(candidates, [..._satrecs.starlink.entries()], now, gm, observerGeodetic);
   }
 
-  _state.satellites.aboveHorizon = aboveHorizon;
+  _state.satellites.horizonCandidates = candidates;
 }
 
 function _runStarlinkHorizonChunk(set, entries, now, gm, obs) {
   const end = Math.min(_horizonChunkIdx + HORIZON_CHUNK, entries.length);
   for (let i = _horizonChunkIdx; i < end; i++) {
     const [id, satrec] = entries[i];
-    if (!_satrecs.active.has(id) && _isAboveHorizon(satrec, now, gm, obs)) set.add(id);
+    if (!_satrecs.active.has(id) && _isNearHorizonOrAbove(satrec, now, gm, obs)) set.add(id);
   }
   _horizonChunkIdx = end;
 
@@ -281,13 +294,15 @@ function _runStarlinkHorizonChunk(set, entries, now, gm, obs) {
   }
 }
 
-function _isAboveHorizon(satrec, now, gm, observerGeodetic) {
+function _isNearHorizonOrAbove(satrec, now, gm, observerGeodetic) {
   try {
     const pv = satellite.propagate(satrec, now);
     if (!pv.position) return false;
     const ecf = satellite.eciToEcf(pv.position, gm);
     const la  = satellite.ecfToLookAngles(observerGeodetic, ecf);
-    return la.elevation > 0;
+    // Keep a buffer for objects rising between the 30s catalogue scans.
+    // The 3s propagation pass applies the strict horizon cut.
+    return la.elevation > -5 * DEG;
   } catch {
     return false;
   }
@@ -368,10 +383,6 @@ function _getSunEci(ts) {
   // Use astronomy-engine to get sun position
   try {
     const date   = new Date(ts);
-    const sunPos = Astronomy.SunPosition(date);
-    // sunPos gives ecliptic coords; we need ECI (equatorial)
-    const equ    = Astronomy.Ecliptic(Astronomy.GeoVector('Sun', date, false));
-    // Simpler: use Astronomy.GeoVector for Sun in ECI-like coords
     const gv     = Astronomy.GeoVector('Sun', date, false);
     // GeoVector is in AU; convert to km
     const AU_KM  = 149597870.7;
@@ -382,7 +393,7 @@ function _getSunEci(ts) {
 }
 
 function _isSunlit(satEci, sunEci) {
-  if (!sunEci) return true;  // assume sunlit if can't compute
+  if (!sunEci) return null;
 
   // Satellite is in Earth's shadow if:
   // 1. It is on the opposite side of Earth from the Sun

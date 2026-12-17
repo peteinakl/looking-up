@@ -56,8 +56,9 @@ export const state = {
     starlinkIds: new Set(),   // noradId strings — for fast group membership check
     stationIds:  new Set(),   // noradId strings
     positions:   new Map(),   // noradId → { alt, az, lat, lon, height, sunlit, prevPos, nextPos, lastPropTime }
-    aboveHorizon: new Set(),  // noradId
-    counts: { stations: 0, active: 0, starlink: 0, aboveHorizon: 0, starlinkAbove: 0 },
+    horizonCandidates: new Set(),  // includes objects about to rise
+    countedAt: null,
+    counts: { stations: 0, active: 0, starlink: 0, aboveHorizon: 0, starlinkAbove: 0, sunlit: null, viewingCandidates: null },
     loading: { stations: true, active: true, starlink: true },
     error: null,
   },
@@ -72,7 +73,7 @@ export const state = {
   // Planet/Moon state managed by data/planets.js
   planets: {
     bodies: [],  // [{ name, alt, az, data }]
-    sunAlt: 0,
+    sunAlt: null,
     sunAz:  0,
     moon:   null,  // { alt, az, phase, illumination, phaseName }
   },
@@ -109,13 +110,16 @@ async function init() {
 
   // Init UI
   initViewport(canvas, state);
-  initHud(state);
+  const updateHud = initHud(state);
   initCallout(canvas, state);
   initReveal();
   initCompass(state);
 
   // Start render loop
-  startRenderLoop(state, draw);
+  startRenderLoop(state, (ctx, state) => {
+    draw(ctx, state);
+    updateHud();
+  });
 }
 
 // ─── Draw ─────────────────────────────────────────────────────────────────────

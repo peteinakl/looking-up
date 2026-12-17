@@ -142,7 +142,7 @@ function _buildContent(type, data) {
         fields: [
           { k: 'Altitude', v: `${data.altKm} km` },
           { k: 'Speed',    v: `${data.speed} km/s` },
-          { k: 'Sunlit',   v: data.sunlit ? 'Yes' : 'In shadow', cls: data.sunlit ? 'sunlit' : 'shadowed' },
+          { k: 'Sunlit',   v: data.sunlit == null ? 'Unknown' : data.sunlit ? 'Yes' : 'In shadow', cls: data.sunlit ? 'sunlit' : 'shadowed' },
           { k: 'NORAD',    v: data.norad },
           ...(data.crew !== null && data.crew !== undefined
             ? [{ k: 'Crew', v: `${data.crew} aboard` }]
@@ -158,7 +158,7 @@ function _buildContent(type, data) {
         fields: [
           { k: 'Altitude', v: `${data.altKm} km` },
           { k: 'Speed',    v: `${data.speed} km/s` },
-          { k: 'Sunlit',   v: data.sunlit ? 'Yes' : 'In shadow', cls: data.sunlit ? 'sunlit' : 'shadowed' },
+          { k: 'Sunlit',   v: data.sunlit == null ? 'Unknown' : data.sunlit ? 'Yes' : 'In shadow', cls: data.sunlit ? 'sunlit' : 'shadowed' },
           { k: 'NORAD',    v: data.norad },
         ],
       };

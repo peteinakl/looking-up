@@ -6,7 +6,9 @@ Stars, constellation lines, planets, the Moon, ISS with trail, active satellites
 
 The view opens on the natural sky, then adds the ISS and other satellites. Select **+ Starlink** to reveal the constellation. Hold **Space** or press and hold **Natural sky** for a temporary comparison. Tap any view to keep it selected. The counts cover the whole sky above your horizon, including objects outside the current view and in Earth’s shadow.
 
-![Looking Up — Auckland, NZ](looking_up.png)
+**Sky details** shows the Starlink share, sunlight and shadow counts, and a shortlist of viewing candidates. The shortlist uses elevation, distance and local darkness. Whether you can see a satellite also depends on its brightness and your observing conditions.
+
+![Looking Up over Auckland, NZ, with Starlink enabled and live satellite counts](looking_up.png)
 
 ## Status
 

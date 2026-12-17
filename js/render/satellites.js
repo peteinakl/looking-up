@@ -12,16 +12,14 @@ const COL_STARLINK = '#ffb25c';
 
 export function drawSatellites(ctx, state) {
   const { satellites, iss, layers, viewport, timestamp } = state;
-  const { positions, aboveHorizon, starlinkIds, stationIds } = satellites;
+  const { positions, starlinkIds, stationIds } = satellites;
   const markers = [];
   let station;
   ctx.save();
   ctx.lineCap = 'round';
 
   // Draw the paths first so even crowded orbital bands have distinct heads.
-  for (const id of aboveHorizon) {
-    const pos = positions.get(id);
-    if (!pos || pos.alt <= 0) continue;
+  for (const [id, pos] of positions) {
     const isStarlink = starlinkIds.has(id) && !stationIds.has(id);
     if (id === ISS_ID ? !layers.iss : isStarlink ? !layers.starlink : !layers.satellites) continue;
     const progress = isStarlink ? layers.starlinkFade : layers.satelliteFade;
@@ -56,7 +54,10 @@ export function drawSatellites(ctx, state) {
   for (const { pt, colour, sunlit } of markers) {
     const { x, y, alpha } = pt;
     if (x < -16 || y < -16 || x > 2 * viewport.cx + 16 || y > 2 * viewport.cy + 16) continue;
-    if (sunlit) {
+    if (sunlit === null) {
+      ctx.globalAlpha = alpha * 0.7;
+      disc(ctx, x, y, size, colour);
+    } else if (sunlit) {
       ctx.globalAlpha = alpha;
       halo(ctx, x, y, size * 5, colour, 0.55);
       disc(ctx, x, y, size, colour);

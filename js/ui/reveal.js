@@ -50,7 +50,7 @@ export function initReveal() {
   natural.addEventListener('pointercancel', release);
   window.addEventListener('keydown', event => {
     if (event.code !== 'Space' || event.altKey || event.metaKey || event.ctrlKey) return;
-    if (event.target.closest('button, input, textarea, select, [contenteditable]')) return;
+    if (event.target.closest('button, summary, input, textarea, select, [contenteditable]')) return;
     event.preventDefault();
     held = true;
   });

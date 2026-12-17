@@ -11,6 +11,7 @@ export function drawHorizon(ctx, { viewport, planets }) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, cx * 2, cy * 2);
 
+  if (planets.sunAlt == null) return;
   const elevation = planets.sunAlt * 180 / Math.PI;
   if (elevation <= -18 || elevation > 0) return;
   const az = planets.sunAz - rotation;
