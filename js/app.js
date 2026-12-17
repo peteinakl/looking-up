@@ -5,7 +5,7 @@ import { initSatellites, enableStarlink } from './data/satellites.js';
 import { initPlanets } from './data/planets.js';
 import { initCanvas, startRenderLoop } from './render/canvas.js';
 import { drawStars, drawConstellationLines, drawConstellationNames } from './render/stars.js';
-import { drawHorizon } from './render/horizon.js';
+import { drawHorizon, drawBearings } from './render/horizon.js';
 import { drawSatellites } from './render/satellites.js';
 import { drawPlanets } from './render/planets.js';
 import { initViewport } from './ui/viewport.js';
@@ -37,7 +37,7 @@ export const state = {
   },
 
   viewport: {
-    cx: 0, cy: 0, radius: 0,
+    cx: 0, cy: 0, radius: 0, wholeSky: false,
     zoom: 1.0,   // radius = screen diagonal, so zoom=1 already fills the canvas
     panX: 0, panY: 0,
     rotation: 0,
@@ -134,6 +134,15 @@ function draw(ctx, state) {
   state.renderedObjects = [];
 
   // Layer draw order: horizon → stars → constellations → planets → satellites → callout
+  const vp = state.viewport;
+  if (vp.wholeSky) {
+    ctx.fillStyle = '#02050d';
+    ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(vp.cx, vp.cy, vp.radius, 0, 2 * Math.PI);
+    ctx.clip();
+  }
   drawHorizon(ctx, state);
 
   if (state.layers.stars && state.stars) {
@@ -157,6 +166,10 @@ function draw(ctx, state) {
     drawSatellites(ctx, state);
   }
 
+  if (vp.wholeSky) {
+    ctx.restore();
+    drawBearings(ctx, vp);
+  }
   drawCallout(ctx, state);
 
   // Advance fade-in: at 12.5fps, each frame is 80ms → 1s = ~12.5 frames → step = 1/12.5 ≈ 0.08

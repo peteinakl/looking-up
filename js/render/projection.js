@@ -96,7 +96,9 @@ export function project(altRad, azRad, viewport) {
 
   // Horizon fade: objects in the bottom 5° fade out
   const FADE_ALT = 5 * Math.PI / 180;
-  const alpha = altRad < FADE_ALT ? altRad / FADE_ALT : 1;
+  // In the all-sky chart even objects on the rim need to be legible.
+  const fade = Math.min(1, altRad / FADE_ALT);
+  const alpha = viewport.wholeSky ? 0.65 + 0.35 * fade : fade;
 
   return { ...pt, alpha };
 }

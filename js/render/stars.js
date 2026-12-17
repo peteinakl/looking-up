@@ -32,7 +32,7 @@ export function drawStars(ctx, stars, state) {
 
   const { cx, cy, zoom, radius, rotation, panX, panY } = viewport;
   const fade = ctx.globalAlpha;
-  const scale = Math.min(1.55, Math.pow(zoom, 0.23));
+  const scale = viewport.wholeSky ? Math.min(0.95, 0.6 + radius / 1300) : Math.min(1.55, Math.pow(zoom, 0.23));
   ctx.save();
   ctx.translate(cx + panX * zoom, cy + panY * zoom);
   ctx.rotate(-rotation);
@@ -138,7 +138,7 @@ export function drawConstellationLines(ctx, constellations, state) {
 
 export function drawConstellationNames(ctx, constellations, state) {
   const { observer, timestamp, viewport } = state;
-  if (viewport.cx * viewport.zoom < 360) return;
+  if (viewport.wholeSky || viewport.cx * viewport.zoom < 360) return;
 
   const latRad = observer.lat * Math.PI / 180;
   const lstNow = lst(timestamp, observer.lon);

@@ -82,6 +82,14 @@ Pan is allowed at any zoom level; at zoom=1 it is clamped to ±55% of radius.
 
 Worker cache is shared across all browser clients — CelesTrak sees ≤1 request per group per 2-hour window.
 
+## Whole sky
+
+The same stereographic projection fits the zero-altitude circle into
+`#dome-frame`. This CSS box reserves space for controls on resize.
+The renderer clips sky layers to the horizon and draws upright compass
+labels outside it. Dragging changes rotation while zoom and pan are locked.
+The previous full-screen view is saved separately and restored on exit.
+
 ## Satellite Groups
 
 Stations and active satellites load in parallel. The dedicated Starlink feed

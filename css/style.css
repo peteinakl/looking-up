@@ -629,3 +629,71 @@ body::after {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Fit the horizon between the headline, compass bearings and layer controls. */
+#projection {
+  position: fixed;
+  z-index: 12;
+  right: clamp(14px, 2.5vw, 42px);
+  top: calc(20px + env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid #384960;
+  border-radius: 24px;
+  background: rgba(5, 12, 25, .88);
+  color: #e7efff;
+  font: 500 12px var(--font);
+  cursor: pointer;
+}
+#projection:hover, #projection:focus-visible { border-color: #c9daf0; }
+.whole-sky #projection svg { color: var(--satellite-cyan); }
+#dome-frame {
+  position: fixed;
+  inset: calc(40px + env(safe-area-inset-top)) 38px calc(160px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  visibility: hidden;
+}
+.whole-sky #compass, .whole-sky #hud::before, .whole-sky::after { display: none; }
+.whole-sky #reset-btn { bottom: calc(46px + env(safe-area-inset-bottom)); }
+@media (max-aspect-ratio: 3/2) {
+  #dome-frame { left: max(38px, min(27vw, 350px)); }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 640px) and (orientation: portrait) {
+  #dome-frame {
+    top: calc(232px + env(safe-area-inset-top));
+    left: 34px;
+    right: 34px;
+  }
+  .whole-sky #hud { top: calc(16px + env(safe-area-inset-top)); left: 16px; width: 195px; }
+  .whole-sky #hud h1 { font-size: 17px; margin: 10px 0 12px; }
+  .whole-sky #hud strong { font-size: 58px; margin-bottom: 3px; }
+  .whole-sky #reset-btn { bottom: calc(151px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 520px) {
+  #projection { top: calc(12px + env(safe-area-inset-top)); font-size: 11px; gap: 6px; padding: 0 11px; }
+}
+@media (max-width: 345px) {
+  #projection span { display: none; }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #dome-frame { inset: 34px 34px 34px 270px; }
+  .whole-sky #projection { top: auto; bottom: 74px; left: 64px; right: auto; }
+  .whole-sky #colour-key, .whole-sky #sky-hint { display: none; }
+  .whole-sky #reveal { left: 12px; bottom: 12px; transform: none; }
+  .whole-sky #reveal button { font-size: 10px; padding: 0 6px; }
+  .whole-sky #reset-btn { bottom: 74px; }
+}
+@media (max-height: 390px) and (orientation: landscape) {
+  .whole-sky #hud h1 { margin: 6px 0; }
+  .whole-sky #hud strong { font-size: 40px; }
+}
+@media (max-height: 550px) and (orientation: portrait), (max-width: 530px) and (orientation: landscape) {
+  .whole-sky #hud h1, .whole-sky #hud .hud-breakdown, .whole-sky #hud details,
+  .whole-sky #colour-key, .whole-sky #sky-hint, .whole-sky #reset-btn { display: none; }
+  .whole-sky #projection { top: 6px; right: 10px; left: auto; bottom: auto; }
+  .whole-sky #reveal { bottom: 5px; left: 50%; transform: translateX(-50%); }
+  #dome-frame { inset: 80px 34px 89px; }
+}

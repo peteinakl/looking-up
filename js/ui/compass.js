@@ -21,7 +21,7 @@ function _update() {
   if (!_state || !_ring) return;
   const rot = _state.viewport.rotation;
 
-  _ring.style.transform = `rotate(${rot}rad)`;
+  _ring.style.transform = `rotate(${-rot}rad)`;
 
   // Brighten when meaningfully rotated (> ~5° from any north-up position)
   const norm = ((rot % TWO_PI) + TWO_PI) % TWO_PI;

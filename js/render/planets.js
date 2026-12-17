@@ -21,7 +21,7 @@ export function drawPlanets(ctx, state) {
     ctx.save();
     ctx.globalAlpha = pt.alpha;
 
-    const radius = body.radius * 0.8;
+    const radius = body.radius * (viewport.wholeSky ? 0.58 : 0.8);
     halo(ctx, pt.x, pt.y, radius * 8, body.colour, 0.66);
     disc(ctx, pt.x, pt.y, radius, body.colour);
     disc(ctx, pt.x, pt.y, radius * 0.54, '#fffefa');
@@ -48,7 +48,7 @@ export function drawPlanets(ctx, state) {
   if (moon && moon.alt > 0) {
     const pt = project(moon.alt, moon.az, viewport);
     if (pt) {
-      const radius = Math.min(22, 10 * Math.sqrt(viewport.zoom));
+      const radius = viewport.wholeSky ? 7 : Math.min(22, 10 * Math.sqrt(viewport.zoom));
       _drawMoon(ctx, pt, moon, planets, viewport.rotation, radius);
 
       drawLabel(ctx, pt, radius, `Moon · ${Math.round(moon.illumination * 100)}%`, viewport);
@@ -70,14 +70,20 @@ export function drawPlanets(ctx, state) {
   }
 }
 
-function drawLabel(ctx, pt, radius, text, { cx, cy }) {
+function drawLabel(ctx, pt, radius, text, viewport) {
+  const { cx, cy } = viewport;
+  if (viewport.wholeSky && viewport.radius < 245) return;
   if (pt.x < 0 || pt.x > 2 * cx || pt.y < 0 || pt.y > 2 * cy) return;
   ctx.save();
   ctx.globalAlpha = pt.alpha;
   ctx.font = '11px "Azeret Mono", monospace';
   ctx.fillStyle = '#e0e7fa';
   const offset = radius + 6;
-  const left = pt.x + offset + ctx.measureText(text).width > 2 * cx - 4;
+  const left = viewport.wholeSky ? pt.x > cx : pt.x + offset + ctx.measureText(text).width > 2 * cx - 4;
+  if (viewport.wholeSky) {
+    const end = pt.x + (left ? -1 : 1) * (offset + ctx.measureText(text).width);
+    if (Math.hypot(end - cx, Math.abs(pt.y - cy) + 14) > viewport.radius) return;
+  }
   ctx.textAlign = left ? 'right' : 'left';
   ctx.textBaseline = pt.y < 16 ? 'top' : 'bottom';
   ctx.fillText(text, pt.x + (left ? -offset : offset), pt.y);

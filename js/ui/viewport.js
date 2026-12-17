@@ -1,8 +1,7 @@
-import { screenToAltAz } from '../render/projection.js';
+import { fitSky } from '../render/canvas.js';
 
 // Manages zoom, pan, rotation interactions and hit-testing.
-// All mouse/touch events are in CSS pixels; canvas uses physical pixels.
-// Hit-test must scale by devicePixelRatio.
+// Pointer coordinates and projected objects both use CSS pixels.
 
 const MIN_ZOOM = 1.0;
 const MAX_ZOOM = 8.0;
@@ -10,7 +9,6 @@ const ZOOM_SPEED = 0.001;
 
 let _canvas = null;
 let _state  = null;
-let _dpr    = 1;
 
 // Interaction state
 let _drag      = { active: false, startX: 0, startY: 0, startPanX: 0, startPanY: 0 };
@@ -21,9 +19,35 @@ let _resetAnim = null;
 export function initViewport(canvas, state) {
   _canvas = canvas;
   _state  = state;
-  _dpr    = window.devicePixelRatio || 1;
 
-  window.addEventListener('resize', () => { _dpr = window.devicePixelRatio || 1; });
+  const projection = document.getElementById('projection');
+  let savedView;
+  projection.addEventListener('click', event => {
+    const vp = state.viewport;
+    if (_resetAnim) cancelAnimationFrame(_resetAnim);
+    _drag.active = _rotate.active = _pinch.active = false;
+    if (!vp.wholeSky) {
+      const { panX, panY, zoom, rotation } = vp;
+      savedView = { panX, panY, zoom, rotation, radius: vp.radius };
+      Object.assign(vp, { panX: 0, panY: 0, zoom: 1, wholeSky: true });
+    } else {
+      vp.wholeSky = false;
+    }
+    document.body.classList.toggle('whole-sky', vp.wholeSky);
+    fitSky(vp);
+    if (!vp.wholeSky) {
+      const scale = vp.radius / savedView.radius;
+      vp.panX = savedView.panX * scale;
+      vp.panY = savedView.panY * scale;
+      vp.zoom = savedView.zoom;
+      vp.rotation = savedView.rotation;
+    }
+    state.selectedObject = null;
+    projection.setAttribute('aria-label', vp.wholeSky ? 'Fill screen' : 'Whole sky');
+    projection.title = vp.wholeSky ? 'Return to your previous view' : 'Fit the entire horizon';
+    projection.querySelector('span').textContent = vp.wholeSky ? 'Fill screen' : 'Whole sky';
+    if (event.detail) projection.blur();
+  });
 
   // Mouse events
   canvas.addEventListener('wheel',       _onWheel,     { passive: false });
@@ -52,7 +76,6 @@ function _applyZoom(delta, pivotCssX, pivotCssY) {
   const next   = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, prev * (1 - delta * ZOOM_SPEED)));
 
   // Adjust pan so the pivot point stays fixed under cursor
-  const scale = next / prev;
   const pcx   = (pivotCssX - vp.cx) / prev - vp.panX;
   const pcy   = (pivotCssY - vp.cy) / prev - vp.panY;
 
@@ -78,6 +101,7 @@ function _clampPan() {
 
 function _onWheel(e) {
   e.preventDefault();
+  if (_state.viewport.wholeSky) return;
   const rect = _canvas.getBoundingClientRect();
   _applyZoom(e.deltaY, e.clientX - rect.left, e.clientY - rect.top);
 }
@@ -93,6 +117,7 @@ function _onMouseDown(e) {
     _rotate.startRotation = rotation;
   } else if (e.button === 0) {
     _drag.active  = true;
+    _drag.startRotation = _state.viewport.rotation;
     _drag.startX  = e.clientX;
     _drag.startY  = e.clientY;
     _drag.startPanX = panX;
@@ -100,14 +125,26 @@ function _onMouseDown(e) {
   }
 }
 
+function _moveDrag(x, y) {
+  const vp = _state.viewport;
+  if (vp.wholeSky) {
+    // Drag around the zenith to turn the chart without losing the horizon.
+    const start = Math.atan2(_drag.startY - vp.cy, _drag.startX - vp.cx);
+    const angle = Math.atan2(y - vp.cy, x - vp.cx);
+    vp.rotation = _drag.startRotation - (angle - start);
+  } else {
+    vp.panX = _drag.startPanX + (x - _drag.startX) / vp.zoom;
+    vp.panY = _drag.startPanY + (y - _drag.startY) / vp.zoom;
+    _clampPan();
+  }
+}
+
 function _onMouseMove(e) {
   if (_drag.active) {
-    _state.viewport.panX = _drag.startPanX + (e.clientX - _drag.startX) / _state.viewport.zoom;
-    _state.viewport.panY = _drag.startPanY + (e.clientY - _drag.startY) / _state.viewport.zoom;
-    _clampPan();
+    _moveDrag(e.clientX, e.clientY);
   } else if (_rotate.active) {
     const angle = Math.atan2(e.clientY - _state.viewport.cy, e.clientX - _state.viewport.cx);
-    _state.viewport.rotation = _rotate.startRotation + (angle - _rotate.startAngle);
+    _state.viewport.rotation = _rotate.startRotation - (angle - _rotate.startAngle);
   }
 }
 
@@ -141,6 +178,7 @@ function _onTouchStart(e) {
     _lastTap = now;
 
     _drag.active  = true;
+    _drag.startRotation = _state.viewport.rotation;
     _drag.startX  = t.clientX;
     _drag.startY  = t.clientY;
     _drag.startPanX = _state.viewport.panX;
@@ -162,15 +200,14 @@ function _onTouchMove(e) {
     const dist  = _touchDist(e.touches);
     const angle = _touchAngle(e.touches);
 
-    _state.viewport.zoom     = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, _pinch.startZoom * dist / _pinch.startDist));
-    _state.viewport.rotation = _pinch.startRotation + (angle - _pinch.startAngle);
+    if (!_state.viewport.wholeSky) {
+      _state.viewport.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, _pinch.startZoom * dist / _pinch.startDist));
+    }
+    _state.viewport.rotation = _pinch.startRotation - (angle - _pinch.startAngle);
     _clampPan();
 
   } else if (_drag.active && e.touches.length === 1) {
-    const t = e.touches[0];
-    _state.viewport.panX = _drag.startPanX + (t.clientX - _drag.startX) / _state.viewport.zoom;
-    _state.viewport.panY = _drag.startPanY + (t.clientY - _drag.startY) / _state.viewport.zoom;
-    _clampPan();
+    _moveDrag(e.touches[0].clientX, e.touches[0].clientY);
   }
 }
 
@@ -180,7 +217,7 @@ function _onTouchEnd(e) {
     Math.abs(e.changedTouches[0].clientY - _drag.startY) > 8
   );
 
-  if (!wasDragging && !_pinch.active && e.changedTouches.length === 1) {
+  if (_drag.active && !wasDragging && !_pinch.active && e.changedTouches.length === 1) {
     const t = e.changedTouches[0];
     _hitTest(t.clientX, t.clientY);
   }
@@ -205,6 +242,11 @@ function _touchAngle(touches) {
 // ─── Hit-test ────────────────────────────────────────────────────────────────
 
 function _hitTest(cssX, cssY) {
+  const { wholeSky, cx, cy, radius } = _state.viewport;
+  if (wholeSky && Math.hypot(cssX - cx, cssY - cy) > radius) {
+    _state.selectedObject = null;
+    return;
+  }
   const objects = _state.renderedObjects;
   if (!objects.length) { _state.selectedObject = null; return; }
 

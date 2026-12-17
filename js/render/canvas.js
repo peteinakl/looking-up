@@ -10,6 +10,21 @@ let _state      = null;
 let _ctx        = null;
 let _dpr        = 1;
 
+// Keep the same stereographic projection in both views. The circle at
+// altitude zero either touches the four corners or fits inside the chart.
+export function fitSky(viewport) {
+  if (viewport.wholeSky) {
+    const frame = document.getElementById('dome-frame').getBoundingClientRect();
+    viewport.radius = Math.min(frame.width, frame.height) / 2;
+    viewport.cx = frame.left + frame.width / 2;
+    viewport.cy = frame.top + frame.height / 2;
+  } else {
+    viewport.cx = window.innerWidth / 2;
+    viewport.cy = window.innerHeight / 2;
+    viewport.radius = Math.hypot(viewport.cx, viewport.cy);
+  }
+}
+
 export function initCanvas(canvas, state) {
   _ctx = canvas.getContext('2d');
 
@@ -26,14 +41,7 @@ export function initCanvas(canvas, state) {
     // setTransform instead of scale() — prevents DPR accumulation on resize
     _ctx.setTransform(_dpr, 0, 0, _dpr, 0, 0);
 
-    // Sky dome geometry in CSS pixels.
-    // Radius = screen diagonal so the hemisphere fills the canvas edge-to-edge
-    // with no visible horizon circle (corners land at ~0° altitude).
-    const radius = Math.hypot(w / 2, h / 2);
-
-    state.viewport.cx     = w / 2;
-    state.viewport.cy     = h / 2;
-    state.viewport.radius = radius;
+    fitSky(state.viewport);
 
     // Resizing clears the backing store. Repaint before the next browser
     // composite instead of leaving a blank canvas until the next tick.

@@ -17,6 +17,14 @@
 
   <!-- UI panels injected by JS modules -->
   <div id="hud"></div>
+  <button id="projection" aria-label="Whole sky" title="Fit the entire horizon">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+      <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.6" ry="9"/>
+      <path d="M3 12h18M5 6.5q7 4 14 0M5 17.5q7-4 14 0"/>
+    </svg>
+    <span>Whole sky</span>
+  </button>
+  <div id="dome-frame" aria-hidden="true"></div>
   <div id="callout"></div>
   <div id="reveal" role="group" aria-label="Compare sky layers">
     <button data-sky="natural" aria-pressed="true">Natural sky</button>

@@ -50,7 +50,8 @@ export function drawSatellites(ctx, state) {
     });
   }
 
-  const size = Math.min(2.4, Math.max(1.25, viewport.radius / 460) * viewport.zoom ** 0.2);
+  const size = viewport.wholeSky ? Math.min(1.55, 0.7 + viewport.radius / 500)
+    : Math.min(2.4, Math.max(1.25, viewport.radius / 460) * viewport.zoom ** 0.2);
   for (const { pt, colour, sunlit } of markers) {
     const { x, y, alpha } = pt;
     if (x < -16 || y < -16 || x > 2 * viewport.cx + 16 || y > 2 * viewport.cy + 16) continue;
