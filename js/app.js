@@ -11,7 +11,7 @@ import { drawPlanets } from './render/planets.js';
 import { initViewport } from './ui/viewport.js';
 import { initHud } from './ui/hud.js';
 import { initCallout, drawCallout } from './ui/callout.js';
-import { initLoadingBar } from './ui/loading.js';
+import { initReveal, updateReveal } from './ui/reveal.js';
 import { initCompass } from './ui/compass.js';
 
 // ─── Shared State ────────────────────────────────────────────────────────────
@@ -32,7 +32,8 @@ export const state = {
     grid:            false,
     visibleOnly:     false,
     starsAlpha:      0,       // fades 0→1 on first load
-    starlinkFadeIn:  1,       // no delay — Starlink always on, natural load time is enough
+    satelliteFade:   0,
+    starlinkFade:    0,
   },
 
   viewport: {
@@ -56,7 +57,7 @@ export const state = {
     stationIds:  new Set(),   // noradId strings
     positions:   new Map(),   // noradId → { alt, az, lat, lon, height, sunlit, prevPos, nextPos, lastPropTime }
     aboveHorizon: new Set(),  // noradId
-    counts: { stations: 0, active: 0, starlink: 0, aboveHorizon: 0 },
+    counts: { stations: 0, active: 0, starlink: 0, aboveHorizon: 0, starlinkAbove: 0 },
     loading: { stations: true, active: true, starlink: true },
     error: null,
   },
@@ -110,7 +111,7 @@ async function init() {
   initViewport(canvas, state);
   initHud(state);
   initCallout(canvas, state);
-  initLoadingBar(state);
+  initReveal();
   initCompass(state);
 
   // Start render loop
@@ -122,6 +123,8 @@ function draw(ctx, state) {
   const { width, height } = ctx.canvas;
   ctx.globalAlpha = 1;
   ctx.clearRect(0, 0, width, height);
+
+  updateReveal(state);
 
   // Reset hit-test list each frame
   state.renderedObjects = [];
@@ -146,7 +149,7 @@ function draw(ctx, state) {
     drawPlanets(ctx, state);
   }
 
-  if (state.layers.satellites || state.layers.iss || state.layers.starlink) {
+  if (state.layers.satelliteFade || state.layers.starlinkFade) {
     drawSatellites(ctx, state);
   }
 

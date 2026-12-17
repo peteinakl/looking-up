@@ -77,8 +77,6 @@ async function _fetchGroup(group) {
     }
   }
 
-  sats.error = null;
-
   // Chunked json2satrec to avoid blocking main thread
   await _parseRecordsChunked(group, records);
 
@@ -87,7 +85,7 @@ async function _fetchGroup(group) {
 
   // Maintain group membership sets for fast lookup in render
   if (group === 'starlink') {
-    sats.starlinkIds = new Set(_satrecs.starlink.keys());
+    for (const id of _satrecs.starlink.keys()) sats.starlinkIds.add(id);
   }
   if (group === 'stations') {
     sats.stationIds = new Set(_satrecs.stations.keys());
@@ -110,6 +108,11 @@ async function _parseRecordsChunked(group, records) {
         if (satrec && satrec.satnum) {
           const id = String(satrec.satnum);
           map.set(id, satrec);
+          // The active catalogue already contains Starlink. Classify it
+          // before the dedicated feed arrives, even if that feed fails.
+          if (group === 'active' && /^STARLINK[- ]/i.test(rec.OBJECT_NAME)) {
+            _state.satellites.starlinkIds.add(id);
+          }
           if (rec.OBJECT_NAME) _names.set(id, rec.OBJECT_NAME);
         }
       } catch {}
@@ -167,8 +170,9 @@ function _propagateAll() {
   // Sun ECI position (for illumination check)
   const sunEci = _getSunEci(ts);
 
-  const aboveHorizon = _state.satellites.aboveHorizon;
-  const positions    = _state.satellites.positions;
+  const sats = _state.satellites;
+  const positions = new Map();
+  let starlinkAbove = 0;
 
   for (const [id, satrec] of _iterAllAbove()) {
     try {
@@ -188,7 +192,7 @@ function _propagateAll() {
 
       const sunlit = _isSunlit(posVel.position, sunEci);
 
-      const prev    = positions.get(id);
+      const prev = sats.positions.get(id);
       const current = {
         alt:      lookAngles.elevation,
         az:       ((lookAngles.azimuth % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI),
@@ -205,20 +209,21 @@ function _propagateAll() {
       };
 
       positions.set(id, current);
+      if (sats.starlinkIds.has(id) && !sats.stationIds.has(id)) starlinkAbove++;
     } catch {}
   }
 
-  // Propagate ISS trail
+  sats.positions = positions;
+  sats.counts.aboveHorizon = positions.size;
+  sats.counts.starlinkAbove = starlinkAbove;
   _updateISSTrail(obs, observerGeodetic, gm, ts);
-
-  _state.satellites.counts.aboveHorizon = aboveHorizon.size;
 }
 
 function* _iterAllAbove() {
   for (const id of _state.satellites.aboveHorizon) {
     const satrec = _satrecs.stations.get(id)
       || _satrecs.active.get(id)
-      || (_state.layers.starlink ? _satrecs.starlink.get(id) : null);
+      || _satrecs.starlink.get(id);
     if (satrec) yield [id, satrec];
   }
 }
@@ -254,8 +259,8 @@ function _runHorizonCheck() {
     }
   }
 
-  // Starlink: if enabled and loaded, start chunked processing
-  if (_state.layers.starlink && _satrecs.starlink.size > 0) {
+  // Keep hidden layers current so comparisons never wait for a fetch.
+  if (_satrecs.starlink.size > 0) {
     _horizonChunkIdx = 0;
     _runStarlinkHorizonChunk(aboveHorizon, [..._satrecs.starlink.entries()], now, gm, observerGeodetic);
   }
@@ -267,7 +272,7 @@ function _runStarlinkHorizonChunk(set, entries, now, gm, obs) {
   const end = Math.min(_horizonChunkIdx + HORIZON_CHUNK, entries.length);
   for (let i = _horizonChunkIdx; i < end; i++) {
     const [id, satrec] = entries[i];
-    if (_isAboveHorizon(satrec, now, gm, obs)) set.add(id);
+    if (!_satrecs.active.has(id) && _isAboveHorizon(satrec, now, gm, obs)) set.add(id);
   }
   _horizonChunkIdx = end;
 

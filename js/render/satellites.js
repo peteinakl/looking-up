@@ -24,9 +24,19 @@ export function drawSatellites(ctx, state) {
     if (!pos || pos.alt <= 0) continue;
     const isStarlink = starlinkIds.has(id) && !stationIds.has(id);
     if (id === ISS_ID ? !layers.iss : isStarlink ? !layers.starlink : !layers.satellites) continue;
+    const progress = isStarlink ? layers.starlinkFade : layers.satelliteFade;
+    if (!progress) continue;
     const current = _interpolatePos(pos, timestamp);
     const pt = project(current.alt, current.az, viewport);
     if (!pt || pt.alpha <= 0) continue;
+    // A wave from zenith to horizon, with stable per-object timing.
+    // Only brightness changes. Orbital motion continues at normal speed.
+    if (progress < 1) {
+      const delay = 0.52 * (1 - current.alt / (Math.PI / 2)) + 0.16 * (Number(id) % 97) / 97;
+      const t = Math.min(1, Math.max(0, (progress - delay) / 0.32));
+      pt.alpha *= t * t * (3 - 2 * t);
+      if (!pt.alpha) continue;
+    }
     const colour = isStarlink ? COL_STARLINK : COL_SAT;
     if (id === ISS_ID) {
       station = pt;
@@ -34,6 +44,7 @@ export function drawSatellites(ctx, state) {
       drawTrail(ctx, pt, pos, colour, viewport);
       markers.push({ pt, colour, sunlit: pos.sunlit });
     }
+    if (pt.alpha < 0.1) continue;
     state.renderedObjects.push({
       type: id === ISS_ID ? 'iss' : 'satellite',
       id, x: pt.x, y: pt.y,

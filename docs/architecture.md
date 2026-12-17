@@ -24,7 +24,7 @@ js/
     horizon.js              # Sun-direction ambient glow (no ring, no compass)
   ui/
     hud.js                  # Top-left: location, time, sun, moon, satellite count
-    loading.js              # Bottom bar: sequential satellite acquisition status
+    reveal.js               # Sky comparison, loading status and reveal timing
     callout.js              # On-canvas callout anchored to selected object
     viewport.js             # Zoom/pan/rotation, hit-testing, gestures
   utils/
@@ -84,48 +84,26 @@ Worker cache is shared across all browser clients — CelesTrak sees ≤1 reques
 
 ## Satellite Groups
 
-All groups load on startup. Starlink loads sequentially *after* stations + active.
+Stations and active satellites load in parallel. The dedicated Starlink feed
+loads next. Active records named STARLINK are classified immediately, then
+combined with the dedicated feed by NORAD ID. Every group keeps propagating
+while hidden. The HUD total and Starlink count use the latest successful
+above-horizon positions across the entire hemisphere.
 
-| Group | NORAD ID | Default | Notes |
-|---|---|---|---|
-| Space stations (ISS) | 25544 | On | Special rendering |
-| Active satellites | various | On | Loads in parallel with stations |
-| Starlink (~7,000+) | various | On | Loads after stations+active resolve |
+## Satellite trails
 
-`initSatellites(state)` returns `Promise.all([stations, active])`. The caller
-chains `.then(() => enableStarlink())` to sequence the load. This creates the
-intentional UX reveal: regular sats appear first, then Starlink floods in.
+Each trail follows up to three previous positions at three-second intervals,
+with a gradient fading towards the oldest point. The ISS has a separate
+two-minute trail and dashed projection.
 
-After each group finishes parsing, `_runHorizonCheck()` is called immediately
-so sats appear within the next propagation cycle (≤3s) rather than waiting up
-to 30s for the scheduled check.
+## Sky comparison
 
-## Satellite Trails
-
-All non-ISS satellites have a ~10-second fading trail, rendered in three batched
-passes per type (regular cyan / Starlink warm-white):
-
-- **Pass A** — `prev3Alt/prev3Az` → current (faint). Covers ~9s of history.
-- **Pass B** — `prev2Alt/prev2Az` → current (medium). Overlaps the recent ~6s.
-- **Pass C** — `prevAlt/prevAz` → current (bright). Overlaps the recent ~3s.
-
-The successive overlaps stack opacity: tail (A only) = very faint; mid (A+B) =
-medium; head (A+B+C) = clearly visible. Head opacity ≈ 0.49 for regular sats,
-≈ 0.36 for Starlink. No per-sat gradient creation — each type = 3 `stroke()` calls.
-
-Position history is shifted forward each propagation cycle (every 3s):
-`prev` → `prev2` → `prev3`. ISS has its own longer trail system (12 × 10s).
-
-## Loading Bar
-
-A slim bar at viewport bottom shows satellite acquisition in three phases:
-1. **Acquiring** — stations + active loading (cyan pulse dot)
-2. **Starlink incoming** — base sats visible, Starlink now fetching (warm pulse dot)
-3. **All loaded** — counts shown, bar fades out after 3 seconds
-
-`state.satellites.loading.starlink` initialises to `true` (not `false`) so the
-bar correctly shows phase 2 while waiting for Starlink, rather than jumping to
-phase 3 immediately.
+The sky starts in Natural sky and advances to Satellites after 2.2 seconds
+once positions are available. A manual selection overrides this transition.
+Starlink appears on request. Each wave varies opacity with altitude and
+NORAD ID while orbital time continues. Reduced motion skips the waves.
+Hold Space or the Natural sky button to compare, then release to restore
+the selected view. The hint below the controls also reports loading errors.
 
 ## Compass Rose
 
@@ -137,11 +115,8 @@ transitions to full opacity when the view is rotated more than ~5°.
 
 ## Colour Key
 
-Static HTML strip (`#colour-key`) centred at the bottom, left of the compass.
-Six items — Stars, Planets, Moon, ISS, Satellites, Starlink — each with a 5px
-dot in the exact colour used to render that object. No JS required. Positioned
-at `bottom: 66px`, above the loading bar zone. `right: 80px` keeps it clear of
-the compass on all screen sizes; `flex-wrap` handles narrow viewports.
+The key above the comparison controls identifies six object types.
+A hollow ring indicates a satellite in Earth’s shadow.
 
 ## ISS Special Rendering
 

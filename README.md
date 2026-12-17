@@ -4,6 +4,8 @@ A fullscreen real-time sky viewer showing every satellite, star, and planet abov
 
 Stars, constellation lines, planets, the Moon, ISS with trail, active satellites, and the full Starlink constellation rendered on a zoomable, pannable canvas using your actual GPS position. Satellite trails, a rotating compass, and a colour key are included.
 
+The view opens on the natural sky, then adds the ISS and other satellites. Select **+ Starlink** to reveal the constellation. Hold **Space** or press and hold **Natural sky** for a temporary comparison. Tap any view to keep it selected. The counts cover the whole sky above your horizon, including objects outside the current view and in Earth’s shadow.
+
 ![Looking Up — Auckland, NZ](looking_up.png)
 
 ## Status

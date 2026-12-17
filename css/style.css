@@ -152,72 +152,66 @@ html, body {
 }
 
 
-/* ─── Loading Bar ────────────────────────────────────────────────── */
-#loading-bar {
+/* Sky comparison */
+#reveal, #sky-hint {
   position: fixed;
-  bottom: 30px;
-  left: 0;
-  right: 0;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(4, 4, 10, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 12;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity 1.2s ease;
-}
-
-#loading-bar.lb-done {
-  opacity: 0;
-}
-
-.lb-inner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: 'Azeret Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
-.lb-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  flex-shrink: 0;
+#reveal {
+  bottom: calc(34px + env(safe-area-inset-bottom));
+  display: flex;
+  padding: 4px;
+  border-radius: 28px;
+  border: 1px solid rgba(187, 215, 255, .2);
+  background: rgba(4, 10, 22, .85);
+  backdrop-filter: var(--glass-blur);
 }
 
-.lb-dot--cyan        { background: var(--satellite-cyan); }
-.lb-dot--warm        { background: var(--starlink-orange); }
-.lb-dot--pulse       { animation: pulse-dot 1.2s ease-in-out infinite; }
-
-.lb-text             { color: var(--text-dim); }
-.lb-text--cyan       { color: rgba(102, 204, 204, 0.75); }
-.lb-text--warm       { color: rgba(255, 224, 176, 0.75); }
-
-.lb-sep {
-  color: var(--text-dim);
-  opacity: 0.35;
-  font-size: 8px;
+#reveal button {
+  background: transparent;
+  color: #d8e5f4;
+  font: 500 12px var(--font);
+  padding: 0 18px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 24px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  transition: background .3s, color .3s;
 }
 
-@media (max-width: 480px) {
-  #loading-bar { font-size: 8px; letter-spacing: 0.07em; }
+#reveal button:hover { background: #1a2537; }
+#reveal button:focus-visible { outline: 2px solid white; }
+#reveal [data-sky="all"] { color: var(--starlink-orange); }
+#reveal button[aria-pressed="true"] { background: #d8e5f4; color: #03101a; }
+#reveal [data-sky="satellites"][aria-pressed="true"] { background: var(--satellite-cyan); }
+#reveal [data-sky="all"][aria-pressed="true"] { background: var(--starlink-orange); }
+
+#sky-hint {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  color: #c2d1e7;
+  font-size: clamp(9px, 2.5vw, 11px);
+  text-shadow: 0 1px 5px black;
+  pointer-events: none;
+}
+
+@media (max-width: 520px) {
+  #reveal button { padding: 0 2.5vw; font-size: clamp(10px, 2.8vw, 12px); }
+
 }
 
 /* ─── Colour Key ─────────────────────────────────────────────────── */
 #colour-key {
   position: fixed;
-  bottom: 66px;
+  bottom: calc(102px + env(safe-area-inset-bottom));
   left: 0;
-  right: 80px;
+  right: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -255,7 +249,7 @@ html, body {
 @media (max-width: 680px) {
   #colour-key {
     right: 0;
-    bottom: 96px;
+    bottom: calc(99px + env(safe-area-inset-bottom));
     gap: 6px 12px;
     padding: 0 24px;
   }
@@ -547,6 +541,10 @@ html, body {
 #reset-btn:hover {
   color: var(--text-primary);
   border-color: rgba(255,255,255,0.18);
+}
+
+@media (max-width: 520px) {
+  #compass, #reset-btn { bottom: calc(145px + env(safe-area-inset-bottom)); }
 }
 
 /* ─── Animations ─────────────────────────────────────────────────── */

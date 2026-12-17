@@ -18,7 +18,12 @@
   <!-- UI panels injected by JS modules -->
   <div id="hud"></div>
   <div id="callout"></div>
-  <div id="loading-bar"></div>
+  <div id="reveal" role="group" aria-label="Compare sky layers">
+    <button data-sky="natural" aria-pressed="true">Natural sky</button>
+    <button data-sky="satellites" aria-pressed="false">Satellites</button>
+    <button data-sky="all" aria-pressed="false">+ Starlink</button>
+  </div>
+  <div id="sky-hint" role="status"></div>
   <div id="colour-key">
     <span class="ck-item"><span class="ck-dot" style="background:rgba(255,255,255,0.65)"></span>Stars</span>
     <span class="ck-item"><span class="ck-dot" style="background:rgba(255,240,200,0.85)"></span>Planets</span>
