@@ -19,17 +19,14 @@ export default {
     }
 
     const url   = new URL(request.url);
-    const match = url.pathname.match(/^\/api\/celestrak\/([a-z0-9_-]+)$/i);
+    const match = url.pathname.match(/^\/api\/celestrak\/(stations|active|starlink)$/i);
 
     if (!match) {
       return new Response('Not found', { status: 404, headers: CORS_HEADERS });
     }
 
     const group   = match[1].toLowerCase();
-    const cacheUrl = new Request(
-      `https://celestrak-cache.internal/${group}`,
-      { method: 'GET' }
-    );
+    const cacheUrl = new Request(new URL(`/api/celestrak/${group}`, url.origin));
 
     // Check Worker cache
     const cache = caches.default;

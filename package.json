@@ -7,10 +7,10 @@
     "proxy": "node proxy.js",
     "serve": "npx serve .",
     "dev": "node proxy.js & npx serve .",
-    "worker:dev": "cd worker && npx wrangler dev",
-    "worker:deploy": "cd worker && npx wrangler deploy"
+    "worker:dev": "wrangler dev",
+    "worker:deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "wrangler": "^3"
+    "wrangler": "4.171.0"
   }
 }

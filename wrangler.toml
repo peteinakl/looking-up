@@ -1,0 +1,11 @@
+name = "looking-up"
+main = "worker/index.js"
+compatibility_date = "2026-04-02"
+workers_dev = true
+
+[build]
+command = "node build.mjs"
+
+[assets]
+directory = "./dist"
+run_worker_first = ["/api/*"]

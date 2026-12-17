@@ -27,11 +27,16 @@ No build step. No npm install for the frontend — `satellite.js` and `astronomy
 
 ## Deploy
 
-```bash
-cd worker && npx wrangler deploy
-```
+[Open Looking Up](https://looking-up.peter-mangin.workers.dev/)
 
-The Cloudflare Worker proxies CelesTrak with a 2-hour Cache API TTL so the upstream sees minimal traffic.
+The root Wrangler configuration deploys the viewer and the CelesTrak API together as the `looking-up` Worker. Wrangler runs `node build.mjs` to stage just the browser files in `dist/`. The Worker handles `/api/*` and caches satellite data for two hours.
+
+For a manual deployment from the repository root, use Node.js 22 or newer and run:
+
+```bash
+npm ci
+npm run worker:deploy
+```
 
 ## Browser support
 
